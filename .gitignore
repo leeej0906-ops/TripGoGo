@@ -1,0 +1,16 @@
+# Secrets
+backend/.env
+*.env
+!*.env.example
+
+# Python
+backend/__pycache__/
+backend/**/__pycache__/
+*.pyc
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Editor / tool config
+.claude/
