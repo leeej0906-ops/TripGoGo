@@ -20,6 +20,8 @@
 ## 프로젝트 구조
 
 ```
+api/
+  recommend.py            # Vercel Serverless Function 진입점 (backend/app.py의 Flask 앱을 그대로 재노출)
 backend/
   app.py                  # Flask 엔드포인트 (POST /api/recommend)
   pipeline.py             # 카카오맵 → OpenWeatherMap → Gemini 파이프라인
@@ -35,6 +37,8 @@ frontend/
     components/
       SearchForm.jsx      # 지역/날짜 입력
       ResultView.jsx       # 날씨 요약 + 추천 카드 (카카오맵 링크 포함)
+requirements.txt           # api/recommend.py용 (Vercel Python 런타임이 여기서 의존성을 찾음)
+vercel.json                # 프론트엔드 빌드 설정
 PRD.md
 CLAUDE.md
 ```
@@ -73,7 +77,21 @@ npm install
 npm run dev   # http://localhost:5173 (포트 사용 중이면 자동으로 다음 포트)
 ```
 
-기본적으로 `http://localhost:5000`의 백엔드를 호출합니다. 다른 주소를 쓰려면 `frontend/.env`에 `VITE_API_BASE_URL`을 설정하세요.
+개발 모드(`npm run dev`)에서는 기본적으로 `http://localhost:5000`의 백엔드를 호출합니다. 다른 주소를 쓰려면 `frontend/.env`에 `VITE_API_BASE_URL`을 설정하세요. 프로덕션 빌드(`npm run build`)에서는 `VITE_API_BASE_URL`이 없으면 같은 도메인의 `/api/recommend`를 상대 경로로 호출합니다.
+
+## Vercel 배포
+
+이 저장소는 프론트엔드(정적 사이트)와 백엔드(Python Serverless Function, `api/recommend.py`)를 하나의 Vercel 프로젝트로 함께 배포하도록 구성되어 있습니다.
+
+1. **Vercel 프로젝트 설정 → General → Root Directory**를 저장소 루트(비워두거나 `.`)로 설정하세요. `frontend`로 설정되어 있으면 루트의 `api/`, `vercel.json`이 배포 대상에서 빠져 백엔드 호출이 실패합니다.
+2. **Settings → Environment Variables**에 아래 값을 등록하세요 (backend/.env와 동일한 값):
+   - `KAKAO_REST_API_KEY`
+   - `OPENWEATHER_API_KEY`
+   - `GEMINI_API_KEY`
+   - `GEMINI_MODEL` (선택, 기본값 `gemini-2.5-flash`)
+3. 재배포하면 `vercel.json`의 `buildCommand`(`cd frontend && npm install && npm run build`)로 프론트엔드가 빌드되고, `api/recommend.py`가 `POST /api/recommend`로 자동 노출됩니다. 프론트엔드는 같은 도메인이므로 `VITE_API_BASE_URL`을 별도로 설정할 필요가 없습니다.
+
+참고: Vercel Hobby 플랜은 서버리스 함수 실행 시간에 제한이 있어(기본 10초), Gemini 응답이 느리면 타임아웃이 날 수 있습니다. 반복적으로 타임아웃이 발생하면 `vercel.json`에 `functions` 설정으로 `maxDuration`을 늘리거나 플랜을 확인하세요.
 
 ## 참고
 
